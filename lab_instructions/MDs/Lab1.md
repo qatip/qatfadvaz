@@ -217,11 +217,20 @@ Before the proposed change, the position of the cidr in the list determined the 
 
 Based on the new list, we are asking that the names of the resources be changed. The priorities will also be changed to reflect the index position:
 
-*azurerm_network_security_rule.allow_https[0] > "allow-https-10-0-0-0-24" 200* *azurerm_network_security_rule.allow_https[1] > "allow-https-10-1-0-0-24" 201* *azurerm_network_security_rule.allow_https[2] > "allow-https-10-2-0-0-24" 202* *azurerm_network_security_rule.allow_https[3] - no longer needed*
+*azurerm_network_security_rule.allow_https[0] > "allow-https-10-0-0-0-24" 200*
+*azurerm_network_security_rule.allow_https[1] > "allow-https-10-1-0-0-24" 201* 
+*azurerm_network_security_rule.allow_https[2] > "allow-https-10-2-0-0-24" 202* 
+*azurerm_network_security_rule.allow_https[3] - no longer needed*
 
 Changing the name of a resource is a **ForceNew** change, meaning that the original resource must be destroyed and a new one created. All four resources are therefore deleted; three because the rule names of [0],[1] and [2] are to be changed and [3] because there are now only 3 elements in the list, so this fourth one is not needed.
 
-Having destroyed all the resources, 3 new ones are created with the new rule names; [0] allow-https-10-0-0-0-24, [1] allow-https-10-1-0-0-24 and [2] allow-https-10-2-0-0-24"
+Having destroyed all the resources, 3 new ones are created with the new rule names; 
+
+[0] allow-https-10-0-0-0-24
+
+[1] allow-https-10-1-0-0-24 
+
+[2] allow-https-10-2-0-0-24
 
 **This is identity churn !**
 
@@ -233,7 +242,13 @@ terraform apply --parallelism=1  --auto-approve
 
 ![Lab screenshot or diagram — source page 9](images/Lab1/p09-011.png)
 
-* Terraform applies resources in parallel by default to speed up execution. While efficient, this can cause race conditions when resources have ordering dependencies that Terraform cannot fully infer, particularly during imports, migrations, or destructive changes. Using: **terraform apply --parallelism=1** forces Terraform to apply changes sequentially. This reduces the risk of transient failures by ensuring resources are created, modified, or destroyed in a predictable order. In high-risk or governance- sensitive scenarios, serial execution trades speed for reliability and clearer operational behaviour.
+Terraform applies resources in parallel by default to speed up execution. 
+
+While efficient, this can cause race conditions when resources have ordering dependencies that Terraform cannot fully infer, particularly during imports, migrations, or destructive changes. 
+
+Using: **terraform apply --parallelism=1** forces Terraform to apply changes sequentially. This reduces the risk of transient failures by ensuring resources are created, modified, or destroyed in a predictable order. 
+
+In high-risk or governance- sensitive scenarios, serial execution trades speed for reliability and clearer operational behaviour.
 
 Deriving names or other ForceNew fields from volatile data (like CIDR order) can cause true replacements. When those values change, Terraform must destroy and recreate the resources. This demonstrates **identity churn** - replacements caused by identity change, not intent change.
 
@@ -253,7 +268,9 @@ For this reason, -target should be treated as an **exceptional recovery tool**, 
 
 22. In **main.tf**, Deactivate the current rules workflow block that is using count (**see line 15**) and activate a replacement workflow block that will use for_each (**see line 40**)
 
-This resource block switches from count to for_each methodology. Terraform no longer creates resources addressed purely by index values, [0], [1], now it will create them using the cidr itself as the key. The priority of every NSG rule must be unique, and, as it is not specified, we are forced to use the list position as an index (lines 44-47);
+This resource block switches from count to for_each methodology. Terraform no longer creates resources addressed purely by index values, [0], [1], now it will create them using the cidr itself as the key. 
+
+The priority of every NSG rule must be unique, and, as it is not specified, we are forced to use the list position as an index (lines 44-47);
 
 *for_each = { for idx, cidr in var.allowed_cidrs : cidr => 200 + idx }*
 
@@ -276,7 +293,6 @@ terraform state list
 ```
 
 *azurerm_network_security_group.app* *azurerm_network_security_rule.allow_https["10.0.0.0/24"]* *azurerm_network_security_rule.allow_https["10.1.0.0/24"]* *azurerm_network_security_rule.allow_https["10.2.0.0/24"]*
-
 *azurerm_resource_group.rg*
 
 Switching to **for_each** replaces numeric indexes with meaningful keys (CIDRs). Resource addresses are now stable, even when list order changes. We have solved identity churn, but rule priorities still depend on order—so configuration churn can still occur.
@@ -343,9 +359,9 @@ Plan: 1 to add, 0 to change, 0 to destroy
 
 The re-ordering of the cidr/priority entries no longer affects the address terraform assigns to the resource, so no more churn.
 
-35. Prove this assertion by manipulating the allowed cidr variable value entries. Add new cidr/priority combinations, remove existing one, shuffle the order, whatever takes your
+35. Prove this assertion by manipulating the allowed cidr variable value entries. Add new cidr/priority combinations, remove existing one, shuffle the order, whatever takes your fancy.
 
-fancy. No configuration or identity churn should occur. **Note:** Edits, additions, and deletions are **not** churn; they are desired configuration changes.
+No configuration or identity churn should occur. **Note:** Edits, additions, and deletions are **not** churn; they are desired configuration changes.
 
 Using a map (CIDR → priority) makes both identity and configuration fully deterministic. Keys provide stable addressing; explicit values prevent drift. The result: zero-diff plans for reorders, no unintended updates, and a perfect foundation for modular automation.
 

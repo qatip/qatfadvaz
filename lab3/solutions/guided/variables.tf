@@ -1,4 +1,4 @@
-# Lab 3 challenge solution
+# Lab 3 Solution
 
 variable "location" {
   type        = string
@@ -69,6 +69,24 @@ variable "nsg_rules" {
     ])
     error_message = "Each nsg_rules[*].allow_groups entry must match a key in var.allow_groups (comparison is trim+lowercase)."
   }
+
+  validation {
+    condition = alltrue([
+      for d in distinct([
+        for r in values(var.nsg_rules) : lower(trimspace(r.direction))
+      ]) :
+      length([
+        for r in values(var.nsg_rules) :
+        r.priority
+        if lower(trimspace(r.direction)) == d
+      ]) == length(distinct([
+        for r in values(var.nsg_rules) :
+        r.priority
+        if lower(trimspace(r.direction)) == d
+      ]))
+    ])
+    error_message = "NSG rule priorities must be unique per direction (e.g., unique within Inbound and within Outbound)."
+  }
 }
 
 variable "vnet_address_space" {
@@ -91,11 +109,14 @@ variable "subnet_cidrs" {
   type        = map(string)
   description = "Map of logical subnet name to CIDR."
 
+  # Valid CIDR formatting
   validation {
     condition     = alltrue([for cidr in values(var.subnet_cidrs) : can(cidrnetmask(trimspace(cidr)))])
     error_message = "All subnet_cidrs values must be valid CIDR blocks."
   }
 
+  # Azure subnet minimum size: /29 or larger (e.g. /29, /28, /27 ... /24).
+  # Prefix length must be <= 29.
   validation {
     condition = alltrue([
       for cidr in values(var.subnet_cidrs) :
@@ -104,6 +125,7 @@ variable "subnet_cidrs" {
     error_message = "Azure subnets must be /29 or larger (e.g. /29, /28, /27 ... /24)."
   }
 
+  # Subnet must be smaller than the VNet (prefix length greater than VNet prefix length)
   validation {
     condition = alltrue([
       for cidr in values(var.subnet_cidrs) :

@@ -1,5 +1,3 @@
-# Lab 4 
-
 variable "location" {
   type        = string
   description = "Azure region to deploy into."
