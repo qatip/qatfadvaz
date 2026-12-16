@@ -14,7 +14,9 @@ Take breaks between parts as needed.
 
 This lab assumes the existence of a remote state backend, as created in Lab 4. Run this lab now if you do not have remote state backend configured in your Azure subscription.
 
-This lab also assumes that Lab6a has been completed. If this has **not** been done, **or** you have r**estarted** (not paused/resumed) the lab session since, then run the following commands from a VSC terminal session …
+This lab also assumes that Lab6a has been completed. 
+
+If this has **not** been done, **or** you are using the lab-provisioned VSC and have **restarted** the lab session since, then run the following commands from a VSC terminal session …
 
 ```powershell
 cd c:\qatfadvaz\lab6\original\reset6b
@@ -23,7 +25,7 @@ cd c:\qatfadvaz\lab6\original\reset6b
 
 Update **providers.tf** in **lab6\guided\envs\dev** with your subscription id and the suffix used with your storage account name. Repeat this for **envs/test/providers.tf** and **envs/prod/providers.tf**
 
-You will also need to re-clone a copy of the network and security module repos you created in Lab6a..
+You will also need to re-clone a copy of the network and security module repos you created in Lab6a. Update the placeholders and then run...
 
 ```powershell
 cd c:\
@@ -199,9 +201,24 @@ The objective of this lab is to promote **network v1.0.2** through **DEV→TEST�
 
 This part of the lab is organised into the following phases:
 
-Phase 1 – Deploy the DevOps Server VM Phase 2 – Create the ADO Project and Environment Roots Repository Phase 3 – Deploy Self Hosted ADO Pipeline Agent Phase 4 – Create Azure Authentication for Pipelines Phase 5 – Configure ADO Environments and Approvals Phase 6 – Add a Promotion Pipeline (Apply with approvals) Phase 7 – Release Network v1.0.2 to dev Phase 8 – Attempt an out of order Promotion
+* Phase 1 – Deploy the DevOps Server VM 
+* Phase 2 – Create the ADO Project and Environment Roots Repository 
+* Phase 3 – Deploy Self Hosted ADO Pipeline Agent 
+* Phase 4 – Create Azure Authentication for Pipelines 
+* Phase 5 – Configure ADO Environments and Approvals 
+* Phase 6 – Add a Promotion Pipeline (Apply with approvals)
+* Phase 7 – Release Network v1.0.2 to dev 
+* Phase 8 – Attempt an out of order Promotion
 
 ### Phase 1 – Deploy the DevOps Server VM
+
+`IMPORTANT NOTE`
+This phase assumes usage of a QA provisioned DevOps Server VM. Use of this VM is limited to two weeks after course start. Instances created during this period will persist for the lab duration, after which they will need to be redeployed and reconfigured. An alternative, self-hosted deployment, is available to you beyond this period. Instructions for this alternative provisioning method are at `c:\lab_instructions\Lab6b-manual-devops-vm` 
+
+Consult your trainer regarding use of the QA provisioned DevOps server vm versus provisioning your own. If advised to provision your own then `skip these Phase 1 instructions` and proceed to the instructions found at `c:\lab_instructions\Lab6b-manual-devops-vm` Having completed the manual deployement, return to these instructions and continue from `Phase 2` below.
+
+
+
 
 Restrictions in the lab environment prevent the use of traditional web-based DevOps. An alternative is the use of a stand-alone DevOps Server which provides all of the functionality needed for controlled pipelining.
 
@@ -306,11 +323,18 @@ cd\
 mkdir c:\ado-repo
 cd c:\ado-repo
 git config --global http.sslBackend schannel
-git clone https://qatipadv-ado/DefaultCollection/terraform-
-lab/_git/env-roots
+```
+If using the QA hosted DevOps vm:
+```
+git clone https://qatipadv-ado/DefaultCollection/terraform-lab/_git/env-roots
 ```
 
-Enable NTLM support, always for this remote…
+If using the self-provisioned DevOps vm:
+```
+git clone https://vm-devops/DefaultCollection/terraform-lab/_git/env-roots
+```
+
+If prompted, Enable NTLM support, always for this remote…
 
 ![Lab screenshot or diagram — source page 11](images/Lab6b/p11-013.png)
 
@@ -362,8 +386,7 @@ In this phase you create a **Service Connection** in DevOps, used so that pipeli
 51. From VSC, Create a service principal, update with your subscription and a 4 random digit unique identifier
 
 ```powershell
-az ad sp create-for-rbac --name "ado-###" --role Contributor --
-scopes /subscriptions/{subscription-id}
+az ad sp create-for-rbac --name "ado-###" --role Contributor --scopes /subscriptions/{subscription-id}
 ```
 
 ![Lab screenshot or diagram — source page 12](images/Lab6b/p12-016.png)
@@ -376,7 +399,15 @@ In DevOps, Project Settings, select Service connections ..
 
 Populate with service principal details you have generated. Test connectivity and grant access to all pipelines …
 
-Environment: Azure Cloud Scope Level: Subscription Subscription Id: Your **subscription id** Service principal id is the **appId** Service principal key is the **password** Name the service connection: **sc-terraform-lab**
+* Environment: Azure Cloud 
+* Scope Level: Subscription 
+* Subscription Id: Your **subscription id**
+* Subscription Name: **AZUREPLAN**
+* Service principal id is the **appId** 
+* Service principal key is the **password**
+* Tenant ID is the **tenant** 
+
+Name the service connection: **sc-terraform-lab**
 
 ![Lab screenshot or diagram — source page 13](images/Lab6b/p13-019.png)
 
@@ -398,7 +429,10 @@ Environment: Azure Cloud Scope Level: Subscription Subscription Id: Your **subsc
 
 55. Variables:
 
-TF_BACKEND_SA :  **advtfstate{your suffix}** TF_BACKEND_CONTAINER : **tfstate** TF_BACKEND_RG : **landing-zone-shared-tfstate-rg** ARM_SUBSCRIPTION_ID: **{your subscription id}**
+* TF_BACKEND_SA :  **advtfstate{your suffix}**
+* TF_BACKEND_CONTAINER : **tfstate** 
+* TF_BACKEND_RG : **landing-zone-shared-tfstate-rg**
+* ARM_SUBSCRIPTION_ID: **{your subscription id}**
 
 56. Save changes
 
@@ -469,15 +503,11 @@ git push
 
 67. In **module-repos/terraform-azure-module-network/locals.tf**, make a small non- breaking change …
 
-Update the manager tag from ‘John Robinson (NetMod v1.0.1)’ to `‘``Clare Hooper`
-
-```powershell
-(NetMod v1.0.2)’
-```
+Update the manager tag from `John Robinson (NetMod v1.0.1)` to `Clare Hooper (NetMod v1.0.2)`
 
 68. Commit, Tag and Push the module change…
 
-```powershell
+```
 cd c:\module-repos\terraform-azure-module-network
 git add locals.tf
 git commit -m "Publish network module v1.0.2"
@@ -496,9 +526,6 @@ Change the **network** module source: ref=v1.0.1 → `ref=v1.0.2`
 
 ```powershell
 cd c:\ado-repo\env-roots
-```
-
-```powershell
 git add .\envs\dev\main.tf
 git commit -m "Promote Network Module v1.0.2 to DEV"
 git push
@@ -643,7 +670,10 @@ This part teaches the distinction between:
 
 This part of the lab is organised into the following phases:
 
-Phase 1 - Rethink Promotion Responsibility Phase 2 - Add environment-scoped PR plan pipelines (dev/test/prod) Phase 3 - Retire the change-all Pipeline Phase 4 - Review and release Environment-Scoped Pipelines
+* Phase 1 - Rethink Promotion Responsibility 
+* Phase 2 - Add environment-scoped PR plan pipelines (dev/test/prod) 
+* Phase 3 - Retire the change-all Pipeline 
+* Phase 4 - Review and release Environment-Scoped Pipelines
 
 ### Phase 1 - Rethink Promotion Responsibility
 
@@ -717,7 +747,11 @@ git checkout -b add-pr-plans
 
 2. Copy these files from **artifacts/pipelines/plan** into **env-roots/.azure-pipelines/** …
 
-**pr-plan-dev.yml** **pr-plan-test.yml** **pr-plan-prod.yml**
+* **pr-plan-dev.yml** 
+
+* **pr-plan-test.yml** 
+
+* **pr-plan-prod.yml**
 
 3. Commit + push:
 
@@ -750,11 +784,15 @@ git push -u origin add-pr-plans
 
 - Path: select each of these in turn:
 
-o .azure-pipelines/pr-plan-dev.yml o .azure-pipelines/pr-plan-prod.yml o .azure-pipelines/pr-plan-test.yml
+    - .azure-pipelines/pr-plan-dev.yml 
+    - .azure-pipelines/pr-plan-prod.yml 
+    - .azure-pipelines/pr-plan-test.yml
 
-- Rename the pipeline from env-roots to one of these as appropriate:
+- Rename the pipeline from `env-roots` to one of these as appropriate:
 
-o pr-plan-dev o pr-plan-prod o pr-plan-test
+    -  pr-plan-dev 
+    -  pr-plan-prod 
+    -  pr-plan-test
 
 6. **Checkpoint:** You now have three new named pipelines listed under Pipelines…
 
@@ -794,11 +832,15 @@ Configure:
 
 **Prod:**
 
-**Build pipeline**: pr-plan-prod Path filter: /envs/prod/** **Trigger**: Automatic Policy requirement: Optional
+* **Build pipeline**: pr-plan-prod Path filter: /envs/prod/** 
+
+* **Trigger**: Automatic Policy requirement: Optional
 
 **Test:**
 
-**Build Pipeline**: pr-plan-test Path filter: /envs/test/** **Trigger**: Automatic Policy requirement: Optional
+* **Build Pipeline**: pr-plan-test Path filter: /envs/test/** 
+
+* **Trigger**: Automatic Policy requirement: Optional
 
 **Checkpoint**: Verify validation policies are as shown…
 
@@ -806,7 +848,7 @@ Configure:
 
 ### Phase 3 - Retire the change-all Pipeline
 
-12. Disable the single change pipeline, **change-all** (.azure-pipelines/promote.yml) to avoid duplicate runs once environment-scoped change pipelines are introduced.
+12. Disable the single change pipeline, **change-all**, to avoid duplicate runs once environment-scoped change pipelines are introduced.
 
 13. In Azure DevOps, go to Pipelines → Pipelines  → All → change-all
 
@@ -844,9 +886,11 @@ Configure:
 
 From: **artifacts\pipelines\change**
 
-change-dev.yml change-prod.yml change-test.yml
+* change-dev.yml 
+* change-prod.yml 
+* change-test.yml
 
-To: **env-roots\.azure-pipelines\**
+To: **env-roots\\.azure-pipelines**
 
 22. At **env-roots**; Create Branch, Commit and push …
 
@@ -865,13 +909,15 @@ git push -u origin add-env-change-pipelines
 
 24. In Azure DevOps > Pipelines, create and save (without running), pipeline references for each YAML file.
 
-change-dev.yml change-prod.yml
-
-change-test.yml
+* change-dev.yml 
+* change-prod.yml
+* change-test.yml
 
 25. Rename each pipeline to:
 
-change-dev change-prod change-test
+* change-dev 
+* change-prod 
+* change-test
 
 ![Lab screenshot or diagram — source page 26](images/Lab6b/p26-033.png)
 
@@ -1238,7 +1284,7 @@ You now have a full promotion trail.
 
 ## Look for explicit intent
 
-22. Try to find **one artifact** that explicitly states:
+Try to find **one artifact** that explicitly states:
 
 “We decided to promote production to vX.Y.Z.”
 
