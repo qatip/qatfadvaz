@@ -576,7 +576,11 @@ resource "azurerm_linux_virtual_machine" "bu_vm" {
 name = "vm-bu-workload"
 location = data.azurerm_resource_group.lz.location
 resource_group_name = data.azurerm_resource_group.lz.name
-size = "Standard_B1s"
+size = "Standard_D4as_v5"
+#size = "Standard_B2as_v2"
+
+# Testing notes. Both the above SKU sizes were tested on 21/12/26
+
 admin_username = var.admin_username
 network_interface_ids = [
 azurerm_network_interface.bu_nic.id
