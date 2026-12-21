@@ -1,6 +1,6 @@
 # Advanced Terraform on Azure — Lab 8 Landing Zone Consumption
 
-*Source revision: Version 1.0 25 January 2026 mcgreen@qa.com*
+*Source revision: Version 1.1 21 December 2026 mcgreen@qa.com*
 
 ## Teaching Points
 
